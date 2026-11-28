@@ -27,7 +27,11 @@ spring:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:https://localhost:9080/realms/patientflow}
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
+  ssl:
+    enabled: ${SERVER_SSL_ENABLED:false}
+    certificate: ${SERVER_SSL_CERTIFICATE:certs/localhostCertificate.pem}
+    certificate-private-key: ${SERVER_SSL_CERTIFICATE_PRIVATE_KEY:certs/localhostKey.pem}
 
 management:
   endpoints:
@@ -68,7 +72,7 @@ patientflow:
     reconnect-delay: ${INGESTION_RECONNECT_DELAY:5s}
     sources: ${INGESTION_SOURCES:http://localhost:8001/api/hl7/live?delay_ms=500&loop=true}
   events:
-    allowed-origins: ${WS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+    allowed-origins: ${WS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173}
     ticket-ttl: 30s
   keycloak:
     admin-base-url: ${KEYCLOAK_ADMIN_BASE_URL:https://localhost:9080}

@@ -58,11 +58,11 @@ docker compose up -d --build
 
 | Service | URL |
 |---|---|
-| **Frontend** | http://localhost:5173 |
-| **Backend API / Swagger UI** | http://localhost:8080/swagger-ui.html |
+| **Frontend** | https://localhost:5173 |
+| **Backend API / Swagger UI** | https://localhost:8080/swagger-ui.html |
 | **Keycloak Admin** | https://localhost:9080 (`admin` / `admin`) |
-| **Algorithms Service** | http://localhost:8001/health |
-| **Bed Allocation Service** | http://localhost:8002/api/v1/health |
+| **Algorithms Service** | http://localhost:8000/health (interno via https://algorithms:8000) |
+| **Bed Allocation Service** | https://localhost:8002/api/v1/health |
 | **RabbitMQ Management** | http://localhost:15672 (`pfi` / `pfi`) |
 | **Data Generation** | http://localhost:8001/ui
 
@@ -92,6 +92,7 @@ The [`mock-hierarchy/`](mock-hierarchy/) directory contains example hierarchy fi
 - **Backend Architecture & Config:** [backend/README.md](patient-flow-intelligence/backend/README.md)
 - **Operational & FHIR Contracts:** [backend/OPERATIONS.md](patient-flow-intelligence/backend/OPERATIONS.md)
 - **Security, Roles & WebSocket Events:** [backend/SECURITY.md](patient-flow-intelligence/backend/SECURITY.md)
+- **TLS & HTTPS Infrastructure:** [backend/TLS.md](patient-flow-intelligence/backend/TLS.md)
 - **Analytics & Algorithms Integration:** [backend/ANALYTICS.md](patient-flow-intelligence/backend/ANALYTICS.md)
 - **Redis Caching:** [backend/REDIS-CACHE.md](patient-flow-intelligence/backend/REDIS-CACHE.md)
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
