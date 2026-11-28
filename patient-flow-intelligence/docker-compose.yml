@@ -18,6 +18,8 @@ services:
     volumes:
       - pfi-postgres-data:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./certs:/opt/certs:ro
+    command: ["sh", "-c", "cp /opt/certs/localhostCertificate.pem /tmp/server.crt && cp /opt/certs/localhostKey.pem /tmp/server.key && chmod 600 /tmp/server.key && chown postgres:postgres /tmp/server.crt /tmp/server.key && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/server.crt -c ssl_key_file=/tmp/server.key"]
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER}" ]
       interval: 10s
@@ -34,7 +36,7 @@ services:
     env_file: .env
     environment:
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgresql:5432/keycloak
+      KC_DB_URL: jdbc:postgresql://postgresql:5432/keycloak?ssl=true&sslmode=require
       KC_DB_USERNAME: ${POSTGRES_USER}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
       KC_HOSTNAME: localhost
@@ -65,7 +67,7 @@ services:
     environment:
       KUMO_DEVICE: cpu
       KUMO_CONTEXT_ROWS: ${KUMO_CONTEXT_ROWS:-4096}
-      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/%2F
+      RABBITMQ_URL: amqps://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5671/%2F
     command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--ssl-keyfile", "/app/certs/localhostKey.pem", "--ssl-certfile", "/app/certs/localhostCertificate.pem"]
     volumes:
       - type: bind
@@ -121,7 +123,7 @@ services:
     container_name: backend
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      DB_URL: jdbc:postgresql://postgresql:5432/patientflow
+      DB_URL: jdbc:postgresql://postgresql:5432/patientflow?ssl=true&sslmode=require
       DB_USERNAME: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       REDIS_HOST: redis
@@ -134,6 +136,9 @@ services:
       KEYCLOAK_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
       ALGORITHMS_URL: https://algorithms:8000
       RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5671
+      RABBITMQ_SSL_ENABLED: "true"
+      SPRING_RABBITMQ_SSL_ENABLED: "true"
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
       DATA_GENERATOR_URL: http://data-generator:8001
@@ -172,7 +177,7 @@ services:
     build: ./bed-allocation-service
     container_name: bed-allocation-service
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/patientflow
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/patientflow?sslmode=require
       USE_EXCEL: "false"
     command: ["sh", "-c", "alembic upgrade head && uvicorn bed_allocation.main:app --app-dir src --host 0.0.0.0 --port 8001 --ssl-keyfile /app/certs/localhostKey.pem --ssl-certfile /app/certs/localhostCertificate.pem"]
     volumes:
@@ -204,9 +209,12 @@ services:
       - algorithms-private
     ports:
       - "5672:5672"
+      - "5671:5671"
       - "15672:15672"
     volumes:
       - pfi-rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./certs:/etc/rabbitmq/certs:ro
     healthcheck:
       test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
       interval: 10s

@@ -19,6 +19,18 @@ def start(url: str, handle) -> None:
 
 def _run(url: str, handle) -> None:
     params = pika.URLParameters(url)
+    if url.startswith("amqps://"):
+        import os
+        import ssl
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ca_cert = "/app/certs/localhostCertificate.pem"
+        if os.path.exists(ca_cert):
+            context.load_verify_locations(ca_cert)
+        else:
+            context.check_hostname = False
+            context.verify_mode = ssl.CERT_NONE
+        context.maximum_version = ssl.TLSVersion.TLSv1_2
+        params.ssl_options = pika.SSLOptions(context)
 
     params.heartbeat = 600
     while True:

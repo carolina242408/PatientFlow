@@ -14,7 +14,9 @@ Este documento descreve a implementação da camada de transporte seguro (TLS/HT
 | **Admin & JWKS** | HTTPS (TLS v1.3) | Backend ➔ Keycloak | `https://keycloak:8443` | **Ativo** | Validação de chaves públicas (`JWKS`) e chamadas à Admin REST API. |
 | **Previsões e Algoritmos ML** | HTTPS (TLS v1.3) | Backend ➔ Algorithms | `https://algorithms:8000` | **Ativo** | Chamadas REST para predições de camas e cenários de ocupação. |
 | **Serviço de Alocação de Camas** | HTTPS (TLS v1.3) | Frontend ➔ Bed Allocation | `https://localhost:8002` | **Ativo** | Endpoints de sugestões de camas servidos com Uvicorn sob TLS. |
-| **Base de Dados e Mensajeria** | TCP | Backend ➔ Postgres, RabbitMQ, Redis | Portas 5432, 5672, 6379 | *Rede Docker* | Tráfego isolado na rede bridge interna do Docker. |
+| **Base de Dados Principal** | PostgreSQL SSL / TLS | Backend/Keycloak ➔ Postgres | `postgresql:5432?sslmode=require` | **Ativo** | Tráfego cifrado com certificado X.509 e chave montada com permissões 0600. |
+| **Fila de Mensagens (AMQPS)** | AMQP sobre TLS (v1.3) | Backend/Algorithms ➔ RabbitMQ | `amqps://rabbitmq:5671` | **Ativo** | Mensagens e pedidos de previsão de alta trafegam cifrados via TLS. |
+| **Cache Distribuída** | TCP | Backend ➔ Redis | `redis:6379` | *Rede Docker* | Tráfego não sensível (agregados numéricos com TTL 5s) na rede bridge interna. |
 
 ---
 
@@ -87,6 +89,17 @@ python -c "import os, datetime, ipaddress; from cryptography import x509; from c
 ### D. Keycloak
 * Executa em modo Quarkus `start` na porta `8443` (mapeada para `https://localhost:9080`).
 * O ficheiro de realm `patientflow-realm.json` tem os `redirectUris` e `webOrigins` configurados para `https://localhost:5173/*`.
+* Liga-se ao PostgreSQL com SSL forçado (`jdbc:postgresql://postgresql:5432/keycloak?ssl=true&sslmode=require`).
+
+### E. Base de Dados Principal (PostgreSQL / TimescaleDB)
+* O PostgreSQL executa com `ssl=on`.
+* Para contornar a limitação de permissões em volumes Windows (onde NTFS mapeia ficheiros com permissões abertas `0777`), o contentor copia a chave para `/tmp/server.key` e aplica `chmod 600` internamente antes de iniciar o processo `postgres`.
+* Todas as ligações da aplicação (`backend`, `keycloak` e `bed-allocation-service`) utilizam `sslmode=require`, cifrando 100% das consultas SQL em trânsito.
+
+### F. Mensajeria Assíncrona (RabbitMQ AMQPS)
+* O RabbitMQ disponibiliza um listener seguro na porta `5671` configurado em `rabbitmq/rabbitmq.conf`.
+* O `backend` Spring Boot conecta-se via AMQPS (`port: 5671` e `spring.rabbitmq.ssl.enabled=true`).
+* O serviço `algorithms` liga-se via `amqps://rabbitmq:5671` com validação SSL em `prediction_queue.py`.
 
 ---
 

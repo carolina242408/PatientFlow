@@ -20,6 +20,8 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_DEFAULT_USER:pfi}
     password: ${RABBITMQ_DEFAULT_PASS:pfi}
+    ssl:
+      enabled: ${RABBITMQ_SSL_ENABLED:false}
   security:
     oauth2:
       resourceserver:
