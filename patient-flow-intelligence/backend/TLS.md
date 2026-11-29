@@ -51,8 +51,13 @@ cd patient-flow-intelligence
 mkdir -p certs
 cd certs
 openssl req -x509 -out localhostCertificate.pem -keyout localhostKey.pem -newkey rsa:2048 -nodes -sha256 -subj '/CN=localhost' -extensions EXT -config <(printf "[dn]\nCN=localhost\n[req]\ndistinguished_name = dn\n[EXT]\nsubjectAltName=DNS:localhost,DNS:ui,DNS:backend,DNS:keycloak,DNS:algorithms,DNS:bed-allocation-service,DNS:data-generator,DNS:postgresql,DNS:hapi-fhir-server,DNS:rabbitmq,DNS:redis,IP:127.0.0.1\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth,clientAuth")
+# Assegurar permissão de leitura para contentores com utilizadores non-root (ex: algorithms UID 10001)
+chmod 644 localhostCertificate.pem localhostKey.pem
 cd ..
+chmod 755 certs
 ```
+
+> ** (Linux / macOS / WSL2):** A chave privada é criada por defeito com permissões `0600`. Como certos serviços correm com utilizador não-root (ex: o serviço `algorithms` corre como UID `10001`), é imperativo executar `chmod 644 certs/*.pem` e `chmod 755 certs/`, caso contrário o Uvicorn falhará com `PermissionError: [Errno 13] Permission denied`. Se os ficheiros tiverem sido gerados com `sudo`, corrija a posse com `sudo chown -R $USER:$USER certs/`.
 
 #### Em Windows (PowerShell):
 ```powershell
