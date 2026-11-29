@@ -65,8 +65,10 @@ services:
     build: ./algorithms
     container_name: algorithms
     environment:
-      KUMO_DEVICE: cpu
-      KUMO_CONTEXT_ROWS: ${KUMO_CONTEXT_ROWS:-4096}
+      KUMO_DEVICE: ${KUMO_DEVICE:-auto}
+      # Empty: no cap on GPU, 100000 rows on CPU.
+      KUMO_CONTEXT_ROWS: ${KUMO_CONTEXT_ROWS:-}
+      KUMO_MEMORY_BUDGET_MB: ${KUMO_MEMORY_BUDGET_MB:-}
       RABBITMQ_URL: amqps://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5671/%2F
     command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--ssl-keyfile", "/app/certs/localhostKey.pem", "--ssl-certfile", "/app/certs/localhostCertificate.pem"]
     volumes:
@@ -90,7 +92,8 @@ services:
       test: [ "CMD", "python", "-c", "import urllib.request, ssl; ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE; urllib.request.urlopen('https://localhost:8000/health', context=ctx, timeout=5)" ]
       interval: 15s
       timeout: 10s
-      start_period: 10m
+      # Building a large context on CPU can take over 20 minutes; see algorithms/README.md.
+      start_period: 28m
       retries: 5
 
   # ------------------------------------------------------------
