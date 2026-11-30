@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/Badge'
 import type { ViewProps } from '../types'
+import { STATUS_STYLES, type BedStatus } from '../utils'
 
 const BedView = ({ node }: ViewProps) => {
   const { t, i18n } = useTranslation()
@@ -39,10 +40,9 @@ const BedView = ({ node }: ViewProps) => {
             </h2>
           </div>
           <span
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold capitalize ${
-              isOccupied
-                ? 'border border-purple-200 bg-purple-50 text-purple-700'
-                : 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+            className={`rounded-full border px-4 py-1.5 text-xs font-semibold capitalize ${
+              STATUS_STYLES[bedCharacteristics.status as BedStatus]?.chip ??
+              STATUS_STYLES.available.chip
             }`}
           >
             {t(`space.status.${bedCharacteristics.status}`, bedCharacteristics.status)}
@@ -76,7 +76,7 @@ const BedView = ({ node }: ViewProps) => {
               {t('space.bedView.currentStatus', 'Current Status')}
             </p>
             <p className="mt-1.5 text-sm font-semibold text-slate-800 capitalize">
-              {bedCharacteristics.status}
+              {t(`space.status.${bedCharacteristics.status}`, bedCharacteristics.status)}
             </p>
           </div>
 
@@ -112,7 +112,13 @@ const BedView = ({ node }: ViewProps) => {
                     {t('space.bedView.ageAndGender', 'Age and gender')}
                   </p>
                   <p className="mt-1.5 text-sm font-semibold text-slate-800">
-                    {patient?.age === undefined ? '—' : `${patient.age}y`} · {patient?.gender || '—'}
+                    {patient?.age === undefined
+                      ? '—'
+                      : t('space.bedView.ageYears', { count: patient.age })}{' '}
+                    ·{' '}
+                    {patient?.gender
+                      ? t(`space.bedView.gender.${patient.gender.toLowerCase()}`, patient.gender)
+                      : '—'}
                   </p>
                 </div>
 
@@ -139,7 +145,7 @@ const BedView = ({ node }: ViewProps) => {
                     {t('space.bedView.admission', 'Admission')}
                   </p>
                   <p className="mt-1.5 text-sm font-semibold text-slate-800">
-                    {patient?.admitted ? `Admitted ${formatDate(patient.admitted)}` : '—'}
+                    {patient?.admitted ? t('space.admitted', { date: formatDate(patient.admitted) }) : '—'}
                   </p>
                 </div>
 
@@ -167,6 +173,15 @@ const BedView = ({ node }: ViewProps) => {
                   </p>
                   <p className="mt-1.5 text-sm font-semibold text-slate-800">
                     {patient?.wardCode || '—'}
+                  </p>
+                </div>
+
+                <div className="md:col-span-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                    {t('space.bedView.condition', 'Condition')}
+                  </p>
+                  <p className="mt-1.5 text-sm font-semibold text-slate-800">
+                    {patient?.diagnosis || '—'}
                   </p>
                 </div>
               </div>

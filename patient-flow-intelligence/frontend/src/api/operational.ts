@@ -80,6 +80,8 @@ export interface EncounterView {
   wardId: string | null
   wardCode: string | null
   version: number
+  diagnosisCode?: string | null
+  conditionName?: string | null
 }
 
 export interface OccupancyRow {

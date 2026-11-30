@@ -256,9 +256,14 @@
   .bg-green-100,
   .bg-purple-100,
   .bg-violet-50,
-  .bg-violet-100
+  .bg-violet-100,
+  .bg-orange-100
 ) {
   background-color: #1e293b !important;
+}
+
+.theme-dark :is(.bg-orange-50) {
+  background-color: #f59e0b24 !important;
 }
 
 .theme-dark :is(.bg-purple-50) {
@@ -289,6 +294,7 @@
   .border-emerald-200,
   .border-red-200,
   .border-amber-200,
+  .border-orange-200
 ) {
   border-color: #374151 !important;
 }
@@ -337,7 +343,7 @@
   color: #71f77a !important;
 }
 
-.theme-dark :is(.text-amber-700, .text-amber-800, .text-amber-900) {
+.theme-dark :is(.text-amber-700, .text-amber-800, .text-amber-900, .text-orange-700) {
   color: #fdaf3b !important;
 }
 

@@ -53,7 +53,8 @@ public final class OperationalDTO {
     public record EncounterView(UUID id, String visitNumber, UUID patientId, String patientName,
             String status, Instant admittedAt, Instant expectedDischargeAt, Instant clinicalDischargeAt,
             Instant administrativeDischargeAt, UUID serviceId, String serviceName, UUID bedId,
-            String bedCode, UUID wardId, String wardCode, long version) { }
+            String bedCode, UUID wardId, String wardCode, long version,
+            String diagnosisCode, String conditionName) { }
     public record AllocationView(UUID id, UUID encounterId, String visitNumber, UUID patientId,
             UUID bedId, String bedCode, UUID wardId, Instant assignedAt, Instant dischargedAt) { }
     public record DischargePlan(@NotNull @PositiveOrZero Long version, Instant expectedDischargeAt) { }
