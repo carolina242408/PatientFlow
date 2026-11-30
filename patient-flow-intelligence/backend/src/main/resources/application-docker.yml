@@ -1,3 +1,10 @@
+server:
+  port: ${SERVER_PORT:8443}
+  ssl:
+    enabled: ${SERVER_SSL_ENABLED:true}
+    certificate: ${SERVER_SSL_CERTIFICATE:/app/certs/localhostCertificate.pem}
+    certificate-private-key: ${SERVER_SSL_CERTIFICATE_PRIVATE_KEY:/app/certs/localhostKey.pem}
+
 spring:
   security:
     oauth2:

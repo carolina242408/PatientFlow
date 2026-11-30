@@ -12,7 +12,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-pydantic \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /build/target/patientflow-0.0.1-SNAPSHOT.jar app.jar
-COPY --from=build /build/Healthcheck.class Healthcheck.class
+COPY --from=build /build/Healthcheck*.class ./
 COPY docker/entrypoint.sh /app/entrypoint.sh
 RUN sed -i 's/\r$//' /app/entrypoint.sh && chmod +x /app/entrypoint.sh
 EXPOSE 8080

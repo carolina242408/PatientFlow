@@ -18,6 +18,8 @@ services:
     volumes:
       - pfi-postgres-data:/var/lib/postgresql/data
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./certs:/opt/certs:ro
+    command: ["sh", "-c", "cp /opt/certs/localhostCertificate.pem /tmp/server.crt && cp /opt/certs/localhostKey.pem /tmp/server.key && chmod 600 /tmp/server.key && chown postgres:postgres /tmp/server.crt /tmp/server.key && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/tmp/server.crt -c ssl_key_file=/tmp/server.key"]
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER}" ]
       interval: 10s
@@ -34,7 +36,7 @@ services:
     env_file: .env
     environment:
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgresql:5432/keycloak
+      KC_DB_URL: jdbc:postgresql://postgresql:5432/keycloak?ssl=true&sslmode=require
       KC_DB_USERNAME: ${POSTGRES_USER}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
       KC_HOSTNAME: localhost
@@ -67,7 +69,8 @@ services:
       # Empty: no cap on GPU, 100000 rows on CPU.
       KUMO_CONTEXT_ROWS: ${KUMO_CONTEXT_ROWS:-}
       KUMO_MEMORY_BUDGET_MB: ${KUMO_MEMORY_BUDGET_MB:-}
-      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672/%2F
+      RABBITMQ_URL: amqps://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5671/%2F
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--ssl-keyfile", "/app/certs/localhostKey.pem", "--ssl-certfile", "/app/certs/localhostCertificate.pem"]
     volumes:
       - type: bind
         source: ./algorithms/datasetgenerator/ml_hospital_consumption_87k.csv
@@ -75,6 +78,7 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - ./certs:/app/certs:ro
     networks:
       - algorithms-private
     read_only: true
@@ -85,7 +89,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)" ]
+      test: [ "CMD", "python", "-c", "import urllib.request, ssl; ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE; urllib.request.urlopen('https://localhost:8000/health', context=ctx, timeout=5)" ]
       interval: 15s
       timeout: 10s
       # Building a large context on CPU can take over 20 minutes; see algorithms/README.md.
@@ -122,7 +126,7 @@ services:
     container_name: backend
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      DB_URL: jdbc:postgresql://postgresql:5432/patientflow
+      DB_URL: jdbc:postgresql://postgresql:5432/patientflow?ssl=true&sslmode=require
       DB_USERNAME: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       REDIS_HOST: redis
@@ -133,8 +137,11 @@ services:
       KEYCLOAK_ADMIN_BASE_URL: https://keycloak:8443
       KEYCLOAK_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
       KEYCLOAK_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
-      ALGORITHMS_URL: http://algorithms:8000
+      ALGORITHMS_URL: https://algorithms:8000
       RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5671
+      RABBITMQ_SSL_ENABLED: "true"
+      SPRING_RABBITMQ_SSL_ENABLED: "true"
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
       DATA_GENERATOR_URL: http://data-generator:8001
@@ -143,13 +150,13 @@ services:
       INGESTION_SOURCES: ${INGESTION_SOURCES:-http://data-generator:8001/api/hl7/live?delay_ms=500&loop=true}
       AUDIT_LOG_TTL_DAYS: ${AUDIT_LOG_TTL_DAYS:-30}
       AUDIT_CLEANUP_CRON: ${AUDIT_CLEANUP_CRON:-0 0 * * * *}
-      WS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      WS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,https://localhost:5173,https://127.0.0.1:5173
       LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY: DEBUG
     networks:
       - default
       - algorithms-private
     ports:
-      - "8080:8080"
+      - "8080:8443"
     volumes:
       - ../tools/hl7-fhir-converter:/app/converter:ro
       - ./certs:/app/certs:ro
@@ -173,12 +180,15 @@ services:
     build: ./bed-allocation-service
     container_name: bed-allocation-service
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/patientflow
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/patientflow?sslmode=require
       USE_EXCEL: "false"
+    command: ["sh", "-c", "alembic upgrade head && uvicorn bed_allocation.main:app --app-dir src --host 0.0.0.0 --port 8001 --ssl-keyfile /app/certs/localhostKey.pem --ssl-certfile /app/certs/localhostCertificate.pem"]
+    volumes:
+      - ./certs:/app/certs:ro
     ports:
       - "8002:8001"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/api/v1/health', timeout=2)"]
+      test: ["CMD", "python", "-c", "import urllib.request, ssl; ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE; urllib.request.urlopen('https://127.0.0.1:8001/api/v1/health', context=ctx, timeout=2)"]
       interval: 5s
       timeout: 3s
       start_period: 10s
@@ -202,9 +212,12 @@ services:
       - algorithms-private
     ports:
       - "5672:5672"
+      - "5671:5671"
       - "15672:15672"
     volumes:
       - pfi-rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./certs:/etc/rabbitmq/certs:ro
     healthcheck:
       test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
       interval: 10s
@@ -298,11 +311,12 @@ services:
       dockerfile: ./Dockerfile
     container_name: ui
     ports:
-      - "5173:80"
+      - "5173:443"
     volumes:
       - ./frontend:/app
       - /app/node_modules
       - /app/dist
+      - ./certs:/etc/nginx/certs:ro
     depends_on:
       backend:
         condition: service_healthy

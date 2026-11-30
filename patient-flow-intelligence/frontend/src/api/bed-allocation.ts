@@ -2,8 +2,18 @@ import axios from 'axios'
 import keycloak from '../auth/keycloak'
 import { getApplicationUrl } from '../auth/context'
 
+const getBedAllocationBaseUrl = () => {
+  if (import.meta.env.VITE_BED_ALLOCATION_URL) {
+    return import.meta.env.VITE_BED_ALLOCATION_URL
+  }
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
+    return 'https://localhost:8002'
+  }
+  return 'http://localhost:8002'
+}
+
 const bedApi = axios.create({
-  baseURL: import.meta.env.VITE_BED_ALLOCATION_URL ?? 'http://localhost:8002',
+  baseURL: getBedAllocationBaseUrl(),
   timeout: 60_000,
 })
 
