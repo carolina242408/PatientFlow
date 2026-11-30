@@ -221,6 +221,32 @@
         "available": "{{count}} available",
         "reserved": "{{count}} reserved"
       }
+    },
+    "bedView": {
+      "resourceInformation": "Resource Information",
+      "bedCharacteristics": "Bed characteristics",
+      "bedCode": "Bed code",
+      "location": "Location",
+      "currentStatus": "Current Status",
+      "electronicHealthRecord": "Electronic Health Record",
+      "activeAdmission": "Active admission",
+      "patientAndAdmission": "Patient and admission",
+      "ageAndGender": "Age and gender",
+      "snsNumber": "SNS number",
+      "hospitalNumber": "Hospital number",
+      "admission": "Admission",
+      "expectedDischarge": "Expected discharge",
+      "service": "Service",
+      "ward": "Ward",
+      "condition": "Condition",
+      "ageYears": "{{count}} year",
+      "ageYears_other": "{{count}} years",
+      "gender": {
+        "male": "Male",
+        "female": "Female",
+        "other": "Other",
+        "unknown": "Unknown"
+      }
     }
   },
   "dashboard": {

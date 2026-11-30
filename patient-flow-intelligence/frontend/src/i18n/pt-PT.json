@@ -169,7 +169,7 @@
       "service": "Serviço",
       "wing": "Ala",
       "ward": "Enfermaria",
-      "room": "Sala",
+      "room": "Quarto",
       "bed": "Cama"
     },
     "continue": {
@@ -223,6 +223,32 @@
         "occupied": "{{count}} ocupadas",
         "available": "{{count}} disponíveis",
         "reserved": "{{count}} reservadas"
+      }
+    },
+    "bedView": {
+      "resourceInformation": "Informação do recurso",
+      "bedCharacteristics": "Características da cama",
+      "bedCode": "Código da cama",
+      "location": "Localização",
+      "currentStatus": "Estado atual",
+      "electronicHealthRecord": "Registo Clínico Eletrónico",
+      "activeAdmission": "Internamento ativo",
+      "patientAndAdmission": "Doente e internamento",
+      "ageAndGender": "Idade e género",
+      "snsNumber": "Nº de utente SNS",
+      "hospitalNumber": "Nº de processo hospitalar",
+      "admission": "Admissão",
+      "expectedDischarge": "Alta prevista",
+      "service": "Serviço",
+      "ward": "Enfermaria",
+      "condition": "Condição clínica",
+      "ageYears": "{{count}} ano",
+      "ageYears_other": "{{count}} anos",
+      "gender": {
+        "male": "Masculino",
+        "female": "Feminino",
+        "other": "Outro",
+        "unknown": "Desconhecido"
       }
     }
   },
