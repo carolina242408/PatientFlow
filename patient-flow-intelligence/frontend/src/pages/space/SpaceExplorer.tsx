@@ -185,7 +185,10 @@ const SpaceExplorer = ({
                 birthDate: patient?.birthDate ?? bed.patientBirthDate ?? undefined,
                 gender: patient?.gender,
                 age: calculateAge(patient?.birthDate ?? bed.patientBirthDate),
-                diagnosis: '',
+                diagnosis:
+                  encounter?.conditionName && encounter?.diagnosisCode
+                    ? `${encounter.conditionName} (${encounter.diagnosisCode})`
+                    : encounter?.conditionName ?? encounter?.diagnosisCode ?? '',
                 admitted: encounter?.admittedAt ?? bed.admittedAt ?? undefined,
                 expectedDischargeAt:
                   encounter?.expectedDischargeAt ?? bed.expectedDischargeAt ?? undefined,

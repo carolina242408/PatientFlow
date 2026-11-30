@@ -48,10 +48,11 @@ public class OperationalQueries {
         LEFT JOIN LATERAL (SELECT * FROM location_allocations la WHERE la.encounter_id=e.id
             ORDER BY la.assigned_at DESC, la.id DESC LIMIT 1) a ON true
         LEFT JOIN beds b ON b.id=a.bed_id
-        """ + LOCATION + " LEFT JOIN clinical_services s ON s.id=COALESCE(e.service_id,wi.service_id) ";
+        """ + LOCATION + " LEFT JOIN clinical_services s ON s.id=COALESCE(e.service_id,wi.service_id)"
+        + " LEFT JOIN conditions c ON c.code=e.diagnosis_code ";
     private static final String ENCOUNTER_SELECT = """
         SELECT e.*, p.full_name AS patient_name, s.name AS service_name, b.id AS bed_id,
-        b.code AS bed_code, w.id AS ward_id, w.code AS ward_code
+        b.code AS bed_code, w.id AS ward_id, w.code AS ward_code, c.name AS condition_name
         """;
     private static final String REQUEST_FROM = """
         FROM admission_requests q JOIN patients p ON p.id=q.patient_id
@@ -209,7 +210,8 @@ public class OperationalQueries {
         r.getString("visit_number"), uuid(r, "patient_id"), r.getString("patient_name"), r.getString("status"),
         instant(r, "start_period"), instant(r, "expected_discharge_at"), instant(r, "clinical_discharge_at"),
         instant(r, "end_period"), uuid(r, "service_id"), r.getString("service_name"), uuid(r, "bed_id"),
-        r.getString("bed_code"), uuid(r, "ward_id"), r.getString("ward_code"), r.getLong("version"));
+        r.getString("bed_code"), uuid(r, "ward_id"), r.getString("ward_code"), r.getLong("version"),
+        r.getString("diagnosis_code"), r.getString("condition_name"));
     private static final RowMapper<AdmissionRequestView> requestMapper = (r, n) -> new AdmissionRequestView(uuid(r, "id"),
         r.getString("request_number"), uuid(r, "patient_id"), r.getString("patient_name"), uuid(r, "service_id"),
         r.getString("service_name"), AdmissionOrigin.valueOf(r.getString("origin")), r.getInt("priority"),
