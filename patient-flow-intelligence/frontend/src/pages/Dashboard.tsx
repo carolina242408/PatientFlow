@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
@@ -96,7 +96,7 @@ const getProfileScope = (scopeType: AccessScopeType | null): Scope | undefined =
 const Dashboard = () => {
   const { t, i18n } = useTranslation()
   const { user } = useKeycloak()
-  const [lastUpdatedAt] = useState(() => new Date())
+  const [initialTimestamp] = useState(() => new Date())
   const { managerScope } = useOutletContext<AppOutletContext>()
   const [expandedItem, setExpandedItem] = useState<DashboardItem | null>(null)
   const dashboardDialogRef = useRef<HTMLDialogElement>(null)
@@ -105,7 +105,12 @@ const Dashboard = () => {
   const hasConfiguredWidgets = dashboardWidgets.length > 0
   const hasWidget = (widgetId: DashboardWidgetId) => dashboardWidgets.includes(widgetId)
   
-  const { data: occupancy, isPending: occupancyPending, isError: occupancyError } = useQuery({
+  const {
+    data: occupancy,
+    isPending: occupancyPending,
+    isError: occupancyError,
+    dataUpdatedAt: occupancyUpdatedAt,
+  } = useQuery({
     queryKey: ['dashboard-occupancy', managerScope.root?.id],
     queryFn: () => fetchOccupancy(managerScope.scope),
     enabled:
@@ -115,7 +120,7 @@ const Dashboard = () => {
     refetchInterval: 30_000,
   })
   
-  const { data: indicators } = useQuery({
+  const { data: indicators, dataUpdatedAt: indicatorsUpdatedAt } = useQuery({
     queryKey: ['dashboard-indicators', managerScope.root?.id],
     queryFn: () => fetchIndicators(managerScope.scope),
     enabled: Boolean(managerScope.root),
@@ -129,21 +134,21 @@ const Dashboard = () => {
   //  refetchInterval: 60_000,
   //})
   
-  const { data: dischargeByDay = [] } = useQuery({
+  const { data: dischargeByDay = [], dataUpdatedAt: dischargeUpdatedAt } = useQuery({
     queryKey: ['dashboard-discharge-forecast', managerScope.root?.id],
     queryFn: () => fetchDischargeForecast(managerScope.scope),
     enabled: Boolean(managerScope.root),
     refetchInterval: 60_000,
   })
 
-  const { data: stayByCondition = [] } = useQuery({
+  const { data: stayByCondition = [], dataUpdatedAt: stayUpdatedAt } = useQuery({
     queryKey: ['dashboard-stay-by-condition', managerScope.root?.id],
     queryFn: () => fetchStayByCondition(managerScope.scope),
     enabled: Boolean(managerScope.root),
     refetchInterval: 60_000,
   })
   
-  const { data: upcomingDischarges = [] } = useQuery({
+  const { data: upcomingDischarges = [], dataUpdatedAt: upcomingDischargesUpdatedAt } = useQuery({
     queryKey: ['beds', 'upcoming-discharges', managerScope.root?.id, i18n.resolvedLanguage],
     // O backend limita size a 100: só as primeiras 100 camas ocupadas do âmbito entram na tabela.
     queryFn: () => fetchBeds(managerScope.scope, 'OCCUPIED', 0, 100),
@@ -153,12 +158,26 @@ const Dashboard = () => {
     refetchInterval: 10_000, // 10s
   })
 
-  const { data: exceededStayPatients = [] } = useQuery({
+  const { data: exceededStayPatients = [], dataUpdatedAt: exceededStayUpdatedAt } = useQuery({
     queryKey: ['dashboard-patients-exceeded-stay', managerScope.root?.id],
     queryFn: () => fetchPatientsExceededStay(managerScope.scope),
     enabled: Boolean(managerScope.root),
     refetchInterval: 60_000,
   })
+
+  const latestUpdateTimestamp = Math.max(
+    occupancyUpdatedAt,
+    indicatorsUpdatedAt,
+    dischargeUpdatedAt,
+    stayUpdatedAt,
+    upcomingDischargesUpdatedAt,
+    exceededStayUpdatedAt,
+  )
+
+  const lastUpdatedAt = useMemo(
+    () => (latestUpdateTimestamp > 0 ? new Date(latestUpdateTimestamp) : initialTimestamp),
+    [latestUpdateTimestamp, initialTimestamp],
+  )
 
   useEffect(() => {
     const dialog = dashboardDialogRef.current
