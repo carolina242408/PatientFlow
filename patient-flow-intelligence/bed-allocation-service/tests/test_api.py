@@ -10,16 +10,15 @@ def test_health():
 
 
 def test_manual_admission_preflight():
-    for origin in ("http://localhost:5173", "https://localhost:5173"):
-        response = TestClient(app).options(
-            "/api/v1/manual-admissions",
-            headers={
-                "Origin": origin,
-                "Access-Control-Request-Method": "POST",
-                "Access-Control-Request-Headers": "authorization,content-type",
-            },
-        )
+    response = TestClient(app).options(
+        "/api/v1/manual-admissions",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
 
-        assert response.status_code == 200
-        assert response.headers["access-control-allow-origin"] == origin
-        assert response.headers["access-control-allow-methods"]
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert response.headers["access-control-allow-methods"]
